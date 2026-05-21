@@ -1,0 +1,181 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  .calc-wrap{font-family:'Crimson Pro',serif;background:#0f0e0c;color:#e8e0d0;min-height:420px;border-radius:var(--border-radius-lg);padding:28px;position:relative;overflow:hidden}
+  .calc-wrap::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(255,255,255,0.02) 32px);pointer-events:none}
+  h2.title{font-size:22px;font-weight:300;letter-spacing:.08em;color:#c8bfa8;margin-bottom:4px;font-style:italic}
+  .subtitle{font-size:13px;color:#5a5040;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;margin-bottom:24px}
+  .ops{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .op-btn{font-family:'Crimson Pro',serif;font-size:15px;font-style:italic;background:transparent;border:0.5px solid #3a3020;color:#8a7a60;padding:6px 16px;border-radius:4px;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+  .op-btn:hover{border-color:#7a6a48;color:#c8b888;background:rgba(120,100,60,.08)}
+  .op-btn.active{border-color:#b8962a;color:#d4ac40;background:rgba(184,150,42,.12)}
+  .input-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap}
+  .expr-input{flex:1;min-width:200px;background:#1a1810;border:0.5px solid #3a3020;color:#e8e0d0;font-family:'JetBrains Mono',monospace;font-size:15px;padding:10px 14px;border-radius:6px;outline:none;transition:border-color .2s}
+  .expr-input:focus{border-color:#7a6a48}
+  .aux-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .aux-input{width:90px;background:#1a1810;border:0.5px solid #3a3020;color:#e8e0d0;font-family:'JetBrains Mono',monospace;font-size:13px;padding:8px 10px;border-radius:6px;outline:none;transition:border-color .2s}
+  .aux-input:focus{border-color:#7a6a48}
+  .aux-label{font-size:13px;color:#5a5040;font-style:italic}
+  .solve-btn{background:#b8962a;border:none;color:#0f0e0c;font-family:'Crimson Pro',serif;font-size:16px;font-weight:600;padding:10px 28px;border-radius:6px;cursor:pointer;transition:all .2s;letter-spacing:.04em;white-space:nowrap}
+  .solve-btn:hover{background:#d4ac40;transform:translateY(-1px)}
+  .solve-btn:active{transform:translateY(0)}
+  .solve-btn:disabled{background:#3a3020;color:#5a5040;cursor:not-allowed;transform:none}
+  .result-area{background:#1a1810;border:0.5px solid #3a3020;border-radius:8px;padding:20px;min-height:120px;position:relative}
+  .result-area.loading{opacity:.7}
+  .placeholder{font-size:14px;color:#3a3020;font-style:italic;text-align:center;margin-top:24px}
+  .answer-label{font-size:11px;font-family:'JetBrains Mono',monospace;color:#5a5040;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .answer-body{font-size:16px;color:#e8e0d0;line-height:1.8;white-space:pre-wrap;font-family:'Crimson Pro',serif}
+  .answer-body strong{color:#d4ac40}
+  .answer-body code{font-family:'JetBrains Mono',monospace;font-size:13px;color:#b8d890;background:rgba(184,216,144,.08);padding:1px 5px;border-radius:3px}
+  .spinner{display:inline-block;width:14px;height:14px;border:1.5px solid #3a3020;border-top-color:#b8962a;border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .examples{margin-top:16px;display:flex;gap:6px;flex-wrap:wrap}
+  .ex-chip{font-size:12px;font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.03);border:0.5px solid #2a2018;color:#5a5040;padding:3px 10px;border-radius:3px;cursor:pointer;transition:all .2s}
+  .ex-chip:hover{border-color:#5a4830;color:#8a7a60;background:rgba(255,255,255,.06)}
+  .error-msg{color:#c04040;font-size:14px;font-style:italic}
+</style>
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden">Calculus Calculator — solve derivatives, integrals, limits, and series using AI</h2>
+
+<div class="calc-wrap">
+  <h2 class="title">Calculus Calculator</h2>
+  <div class="subtitle">∂ · ∫ · lim · Σ</div>
+
+  <div class="ops" id="ops">
+    <button class="op-btn active" data-op="derivative" onclick="setOp(this)">d/dx Derivative</button>
+    <button class="op-btn" data-op="integral" onclick="setOp(this)">∫ Integral</button>
+    <button class="op-btn" data-op="limit" onclick="setOp(this)">lim Limit</button>
+    <button class="op-btn" data-op="taylor" onclick="setOp(this)">Σ Taylor Series</button>
+  </div>
+
+  <div class="input-row">
+    <input class="expr-input" id="expr" placeholder="e.g. x^3 * sin(x)" />
+    <div class="aux-wrap" id="aux-wrap">
+      <span class="aux-label">w.r.t.</span>
+      <input class="aux-input" id="varInput" value="x" style="width:60px" placeholder="var" />
+    </div>
+    <button class="solve-btn" id="solveBtn" onclick="solve()">Solve</button>
+  </div>
+
+  <div class="result-area" id="resultArea">
+    <div class="placeholder">Enter an expression and choose an operation above</div>
+  </div>
+
+  <div class="examples" id="examples"></div>
+</div>
+
+<script>
+const EXAMPLES = {
+  derivative: ["x^3 * sin(x)", "e^(x^2)", "ln(cos(x))", "arctan(x^2)"],
+  integral: ["x^2 * e^x", "sin(x)^2", "1/(1+x^2)", "x * ln(x)"],
+  limit: ["sin(x)/x", "(1+1/x)^x", "(x^2-1)/(x-1)", "x*sin(1/x)"],
+  taylor: ["e^x", "sin(x)", "cos(x)", "ln(1+x)"]
+};
+
+const AUX_CONFIG = {
+  derivative: [{id:'varInput',label:'w.r.t.',value:'x',w:'60px',ph:'var'}],
+  integral: [{id:'varInput',label:'w.r.t.',value:'x',w:'60px',ph:'var'},{id:'lowerBound',label:'from',value:'',w:'70px',ph:'−∞ or #'},{id:'upperBound',label:'to',value:'',w:'70px',ph:'∞ or #'}],
+  limit: [{id:'varInput',label:'as',value:'x',w:'60px',ph:'var'},{id:'limitPoint',label:'→',value:'0',w:'70px',ph:'0, ∞, …'}],
+  taylor: [{id:'varInput',label:'around',value:'0',w:'70px',ph:'a=0'},{id:'taylorOrder',label:'order',value:'5',w:'60px',ph:'5'}],
+};
+
+let currentOp = 'derivative';
+
+function setOp(btn) {
+  document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentOp = btn.dataset.op;
+  renderAux();
+  renderExamples();
+  document.getElementById('resultArea').innerHTML = '<div class="placeholder">Enter an expression and choose an operation above</div>';
+}
+
+function renderAux() {
+  const wrap = document.getElementById('aux-wrap');
+  wrap.innerHTML = '';
+  AUX_CONFIG[currentOp].forEach(cfg => {
+    const lbl = document.createElement('span');
+    lbl.className = 'aux-label';
+    lbl.textContent = cfg.label;
+    const inp = document.createElement('input');
+    inp.className = 'aux-input';
+    inp.id = cfg.id;
+    inp.value = cfg.value;
+    inp.style.width = cfg.w;
+    inp.placeholder = cfg.ph;
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+  });
+}
+
+function renderExamples() {
+  const el = document.getElementById('examples');
+  el.innerHTML = '';
+  EXAMPLES[currentOp].forEach(ex => {
+    const chip = document.createElement('span');
+    chip.className = 'ex-chip';
+    chip.textContent = ex;
+    chip.onclick = () => { document.getElementById('expr').value = ex; };
+    el.appendChild(chip);
+  });
+}
+
+function g(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+function buildPrompt() {
+  const expr = g('expr');
+  if (!expr) return null;
+  const v = g('varInput');
+  switch(currentOp) {
+    case 'derivative':
+      return `Find the derivative of f(${v}) = ${expr} with respect to ${v}. Show clear step-by-step working. Give the final simplified answer. Use plain text math notation (no LaTeX backslashes). Use ^ for powers, * for multiplication.`;
+    case 'integral': {
+      const lo = g('lowerBound'), hi = g('upperBound');
+      if (lo && hi) return `Evaluate the definite integral from ${lo} to ${hi} of ${expr} with respect to ${v}. Show clear step-by-step working. Give the numerical answer. Use plain text math notation.`;
+      return `Find the indefinite integral of ${expr} with respect to ${v}. Show step-by-step working. Include +C. Use plain text math notation (no LaTeX backslashes).`;
+    }
+    case 'limit':
+      return `Evaluate the limit as ${v} → ${g('limitPoint')} of ${expr}. Show step-by-step working. Use plain text math notation.`;
+    case 'taylor':
+      return `Find the Taylor series expansion of ${expr} around ${v} = ${g('varInput')} up to order ${g('taylorOrder')}. Show the formula and the first several terms. Use plain text math notation.`;
+  }
+}
+
+async function solve() {
+  const prompt = buildPrompt();
+  if (!prompt) return;
+  const btn = document.getElementById('solveBtn');
+  const area = document.getElementById('resultArea');
+  btn.disabled = true;
+  area.innerHTML = '<div class="answer-label"><span class="spinner"></span>Computing…</div>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'You are a precise calculus tutor. Solve problems step by step with clear notation. Never use LaTeX backslash commands. Use plain text: ^ for powers, * for multiplication, sqrt() for roots, integral sign ∫ if helpful, → for limits. Bold final answers by wrapping in **double asterisks**.',
+        messages: [{role:'user',content:prompt}]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    let text = data.content.map(c => c.text || '').join('');
+    const html = text
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\n/g, '<br>');
+    area.innerHTML = `<div class="answer-label">Solution</div><div class="answer-body">${html}</div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="answer-label">Error</div><div class="error-msg">${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('expr').addEventListener('keydown', e => { if(e.key==='Enter') solve(); });
+renderAux();
+renderExamples();
+</script>
